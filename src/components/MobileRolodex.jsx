@@ -13,10 +13,13 @@ const ITEMS = [
 
 const TOTAL = ITEMS.length
 const GALLERY_START = PROJECTS.length
-// A uniform angular step makes the drum close into a true 360° loop,
-// so the last card sits exactly one step away from the first.
+// Angular unit per card; keeps the accumulator/snapping math while the visual
+// layout below turns each wrapped offset into a tidy stacked-card deck.
 const STEP = 360 / TOTAL
-const RADIUS = 540
+const GAP_Y = 30 // vertical step between stacked cards
+const DEPTH = 40 // how far each card recedes behind the active one
+const TILT = 4 // subtle rotateX per step
+const BASE_SCALE = 0.9
 
 // Signed distance from the "floating" active index to a card, always resolved
 // along the shortest path around the ring (range -TOTAL/2 .. TOTAL/2).
@@ -45,12 +48,13 @@ export default function MobileRolodex({ onOpen }) {
     const activeFloat = -wheel.current.value / STEP
     cards.forEach((card, index) => {
       const offset = getCircularOffset(index, activeFloat, TOTAL)
-      const angle = offset * STEP
-      const distance = Math.abs(offset) * STEP
-      card.style.transform = `translate(-50%, -50%) rotateX(${angle}deg) translateZ(${RADIUS}px) scale(0.65)`
-      card.style.opacity = distance < 96 ? String(Math.max(0, 1 - distance / 120)) : '0'
-      card.style.pointerEvents = Math.abs(offset) < 0.5 ? 'auto' : 'none'
-      card.classList.toggle('is-front', Math.abs(offset) < 0.5)
+      const abs = Math.abs(offset)
+      const scale = Math.max(0.72, BASE_SCALE - abs * 0.03)
+      card.style.transform =
+        `translate(-50%, -50%) translate3d(0, ${offset * GAP_Y}px, ${-abs * DEPTH}px) rotateX(${offset * TILT}deg) scale(${scale})`
+      card.style.opacity = abs < 3.4 ? String(Math.max(0, 1 - abs * 0.16)) : '0'
+      card.style.pointerEvents = abs < 0.5 ? 'auto' : 'none'
+      card.classList.toggle('is-front', abs < 0.5)
     })
     const next = ((Math.round(activeFloat) % TOTAL) + TOTAL) % TOTAL
     if (activeIndex.current !== next) {
@@ -156,7 +160,6 @@ export default function MobileRolodex({ onOpen }) {
 
       <section className="rolodex-zone" aria-label="Portfolio work carousel">
         <div className="rolodex-stage" ref={stageRef}>
-          <div className="rolodex-cylinder" aria-hidden="true" />
           {ITEMS.map((item) => (
             <button
               type="button"

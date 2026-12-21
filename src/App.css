@@ -757,25 +757,14 @@
   perspective-origin: 50% 50%;
 }
 .rolodex-stage { position: absolute; inset: 0; transform-style: preserve-3d; touch-action: none; }
-.rolodex-cylinder {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1px;
-  height: 1px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(214, 211, 203, 0.18), 0 0 0 80px rgba(214, 211, 203, 0.09);
-  transform: translate(-50%, -50%);
-  transform-style: preserve-3d;
-}
 .mobile-card {
   position: absolute;
   top: 50%;
   left: 50%;
   display: flex;
-  width: min(76vw, 345px);
-  height: min(350px, 46vh);
-  min-height: 270px;
+  width: min(74vw, 330px);
+  height: min(340px, 44vh);
+  min-height: 260px;
   flex-direction: column;
   padding: 11px;
   border: 1px solid #d8d4ca;
@@ -789,6 +778,17 @@
   margin: 0;
 }
 .mobile-card.is-front { box-shadow: 0 24px 55px rgba(24, 24, 27, 0.19); }
+/* Back cards read as blank archive paper: no ghosted text bleeding through. */
+.mobile-card > .mono-label,
+.mobile-card .mobile-card-image,
+.mobile-card .mobile-card-copy,
+.mobile-card .mobile-card-open {
+  transition: opacity 220ms ease;
+}
+.mobile-card:not(.is-front) > .mono-label,
+.mobile-card:not(.is-front) .mobile-card-image,
+.mobile-card:not(.is-front) .mobile-card-copy,
+.mobile-card:not(.is-front) .mobile-card-open { opacity: 0; }
 .mobile-card > .mono-label { margin: 1px 0 9px; font-size: 8px; }
 .mobile-card-image { height: 57%; min-height: 145px; overflow: hidden; background: var(--surface-cream); }
 .mobile-photo-card .mobile-card-image img { object-fit: contain; }
@@ -818,31 +818,32 @@
 }
 .mobile-photo-card { background: #fbfaf6; }
 .mobile-photo-card .mobile-card-image { height: 70%; }
+/* Horizontal tick rail: keeps the deck clear, no overlap with the cards. */
 .vernier {
   position: absolute;
   z-index: 2;
-  top: 50%;
-  right: -5px;
+  bottom: 0;
+  left: 50%;
   display: flex;
   align-items: center;
-  gap: 6px;
-  transform: translateY(-50%);
+  gap: 9px;
+  transform: translateX(-50%);
 }
 .vernier-current,
-.vernier-total { color: var(--ink-muted); font-family: var(--font-mono); font-size: 8px; writing-mode: vertical-rl; }
+.vernier-total { color: var(--ink-muted); font-family: var(--font-mono); font-size: 8px; }
 .vernier-current { color: var(--accent-crimson); }
-.vernier-ticks { display: flex; flex-direction: column; gap: 7px; }
+.vernier-ticks { display: flex; align-items: center; flex-direction: row; gap: 6px; }
 .vernier-ticks button {
-  width: 10px;
-  height: 1px;
+  width: 1px;
+  height: 9px;
   padding: 0;
   border: 0;
   background: #bcb8ae;
   cursor: pointer;
-  transition: width 180ms ease, background 180ms ease;
+  transition: height 180ms ease, background 180ms ease;
 }
-.vernier-ticks button:nth-child(5n) { width: 15px; }
-.vernier-ticks button.active { width: 21px; height: 2px; background: var(--accent-crimson); }
+.vernier-ticks button:nth-child(5n) { height: 13px; }
+.vernier-ticks button.active { width: 2px; height: 18px; background: var(--accent-crimson); }
 .mobile-item-caption {
   display: flex;
   flex: 0 0 26px;
