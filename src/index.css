@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #F6F4EF;
+  --surface-card: #FFFFFF;
+  --surface-cream: #EFECE4;
+  --ink-primary: #18181B;
+  --ink-muted: #52525B;
+  --border-hairline: #D6D3CB;
+  --accent-crimson: #DC2626;
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  color: var(--ink-primary);
+  background: var(--bg-paper);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+button,
+a {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent-crimson);
+  outline-offset: 3px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.font-editorial {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+::selection {
+  color: var(--surface-card);
+  background: var(--accent-crimson);
+}
