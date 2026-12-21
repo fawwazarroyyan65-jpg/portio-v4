@@ -714,9 +714,19 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 0 21px;
+  /* bottom reserve keeps the rolodex clear of the fixed navigation dock */
+  padding: 0 21px calc(66px + env(safe-area-inset-bottom));
 }
-.mobile-masthead { z-index: 3; flex: 0 0 auto; padding-top: max(16px, env(safe-area-inset-top)); }
+/* Own layer: opaque paper header that the 3D cards can never bleed through. */
+.mobile-masthead {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 auto;
+  margin: 0 -21px;
+  padding: max(16px, env(safe-area-inset-top)) 21px 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: #F4F1EA;
+}
 .mobile-masthead-top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
 .mobile-masthead-top .mono-label { font-size: 7px; }
 .mobile-clock { display: flex; align-items: center; gap: 4px; color: var(--ink-muted); font-family: var(--font-mono); font-size: 8px; }
@@ -844,14 +854,20 @@
   letter-spacing: 0.035em;
 }
 .mobile-item-caption .mono-label { color: var(--accent-crimson); font-size: 8px; }
+/* Fixed opaque bar so card text can never show through the bottom menu. */
 .mobile-dock {
-  z-index: 3;
+  position: fixed;
+  z-index: 30;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: flex;
-  flex: 0 0 auto;
   justify-content: space-between;
-  padding: 9px 4px calc(11px + env(safe-area-inset-bottom));
+  padding: 9px 21px calc(11px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border-hairline);
-  background: rgba(246, 244, 239, 0.9);
+  background: rgba(244, 241, 234, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .mobile-dock button {
   display: flex;
@@ -870,7 +886,7 @@
 .mobile-dock button.active svg { color: var(--accent-crimson); }
 .mobile-dock button i { color: #9c978c; font-family: var(--font-mono); font-size: 8px; font-style: normal; }
 .mobile-dock-footnote {
-  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding: 8px 0 0;
   color: #948f85;
   font-family: var(--font-mono);
   font-size: 7px;

@@ -11,8 +11,23 @@ const ITEMS = [
   ...GALLERY.map((item) => ({ ...item, type: 'photo' })),
 ]
 
-const STEP = 48
+const TOTAL = ITEMS.length
+const GALLERY_START = PROJECTS.length
+// A uniform angular step makes the drum close into a true 360° loop,
+// so the last card sits exactly one step away from the first.
+const STEP = 360 / TOTAL
 const RADIUS = 540
+
+// Signed distance from the "floating" active index to a card, always resolved
+// along the shortest path around the ring (range -TOTAL/2 .. TOTAL/2).
+function getCircularOffset(index, activeFloat, total) {
+  let diff = (index - activeFloat) % total
+  if (diff > total / 2) diff -= total
+  if (diff < -total / 2) diff += total
+  return diff
+}
+
+const pad = (value) => String(value).padStart(2, '0')
 
 export default function MobileRolodex({ onOpen }) {
   const stageRef = useRef(null)
@@ -25,20 +40,23 @@ export default function MobileRolodex({ onOpen }) {
 
   const renderWheel = useCallback(() => {
     const cards = stageRef.current?.querySelectorAll('.mobile-card') || []
+    // wheel.value is intentionally unbounded: the offset wraps it back into the
+    // ring, so the rotation keeps spinning forever without ever hitting a limit.
+    const activeFloat = -wheel.current.value / STEP
     cards.forEach((card, index) => {
-      const angle = index * STEP + wheel.current.value
+      const offset = getCircularOffset(index, activeFloat, TOTAL)
+      const angle = offset * STEP
+      const distance = Math.abs(offset) * STEP
       card.style.transform = `translate(-50%, -50%) rotateX(${angle}deg) translateZ(${RADIUS}px) scale(0.65)`
-      const normalized = ((angle % 360) + 360) % 360
-      const distance = Math.min(normalized, 360 - normalized)
-      card.style.opacity = distance < 88 ? String(1 - distance / 140) : '0'
-      card.style.pointerEvents = distance < 38 ? 'auto' : 'none'
-      card.classList.toggle('is-front', distance < 12)
+      card.style.opacity = distance < 96 ? String(Math.max(0, 1 - distance / 120)) : '0'
+      card.style.pointerEvents = Math.abs(offset) < 0.5 ? 'auto' : 'none'
+      card.classList.toggle('is-front', Math.abs(offset) < 0.5)
     })
-    const index = ((Math.round(-wheel.current.value / STEP) % ITEMS.length) + ITEMS.length) % ITEMS.length
-    if (activeIndex.current !== index) {
-      activeIndex.current = index
-      setActive(index)
-      setCategory(index < 5 ? 'works' : 'gallery')
+    const next = ((Math.round(activeFloat) % TOTAL) + TOTAL) % TOTAL
+    if (activeIndex.current !== next) {
+      activeIndex.current = next
+      setActive(next)
+      setCategory(next < GALLERY_START ? 'works' : 'gallery')
     }
   }, [])
 
@@ -50,11 +68,24 @@ export default function MobileRolodex({ onOpen }) {
       ease: 'power3.out',
       onUpdate: renderWheel,
       onComplete: () => {
-        const snapped = Math.round(wheel.current.value / STEP) * STEP
-        gsap.to(wheel.current, { value: snapped, duration: 0.22, ease: 'power2.out', onUpdate: renderWheel })
+        const settled = Math.round(wheel.current.value / STEP) * STEP
+        gsap.to(wheel.current, { value: settled, duration: 0.22, ease: 'power2.out', onUpdate: renderWheel })
       },
     })
   }, [renderWheel])
+
+  // Rotate to a specific card by the shortest arc (used by the vernier + dock).
+  const rotateToIndex = useCallback((index) => {
+    const currentFloat = -wheel.current.value / STEP
+    const offset = getCircularOffset(index, currentFloat, TOTAL)
+    snapTo(-(currentFloat + offset) * STEP)
+  }, [snapTo])
+
+  // Step one card forward/back, wrapping seamlessly (used by the arrow keys).
+  const rotateByStep = useCallback((steps) => {
+    const currentFloat = -wheel.current.value / STEP
+    snapTo(-(Math.round(currentFloat) + steps) * STEP)
+  }, [snapTo])
 
   useEffect(() => {
     const motion = wheel.current
@@ -68,9 +99,8 @@ export default function MobileRolodex({ onOpen }) {
     }
     updateTime()
     const clock = window.setInterval(updateTime, 60_000)
-    const stage = stageRef.current
     observer.current = Observer.create({
-      target: stage,
+      target: stageRef.current,
       type: 'touch,pointer,wheel',
       preventDefault: true,
       tolerance: 4,
@@ -80,8 +110,7 @@ export default function MobileRolodex({ onOpen }) {
         renderWheel()
       },
       onStop: (self) => {
-        const momentum = Math.max(-180, Math.min(180, -self.velocityY * 0.16))
-        const destination = wheel.current.value + momentum
+        const destination = wheel.current.value - self.velocityY * 0.16
         snapTo(Math.round(destination / STEP) * STEP)
       },
     })
@@ -92,6 +121,20 @@ export default function MobileRolodex({ onOpen }) {
       gsap.killTweensOf(motion)
     }
   }, [renderWheel, snapTo])
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        event.preventDefault()
+        rotateByStep(1)
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+        event.preventDefault()
+        rotateByStep(-1)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [rotateByStep])
 
   const openItem = (item) => onOpen({ type: item.type, item })
 
@@ -135,35 +178,35 @@ export default function MobileRolodex({ onOpen }) {
           ))}
         </div>
 
-        <aside className="vernier" aria-label={`Item ${String(active + 1).padStart(2, '0')} of 10`}>
-          <span className="vernier-current">{String(active + 1).padStart(2, '0')}</span>
+        <aside className="vernier" aria-label={`Item ${pad(active + 1)} of ${TOTAL}`}>
+          <span className="vernier-current">{pad(active + 1)}</span>
           <div className="vernier-ticks">
             {ITEMS.map((item, index) => (
               <button
                 type="button"
                 key={item.id}
-                aria-label={`Go to item ${String(index + 1).padStart(2, '0')}`}
+                aria-label={`Go to item ${pad(index + 1)}`}
                 className={index === active ? 'active' : ''}
-                onClick={() => snapTo(-index * STEP)}
+                onClick={() => rotateToIndex(index)}
               />
             ))}
           </div>
-          <span className="vernier-total">10</span>
+          <span className="vernier-total">{TOTAL}</span>
         </aside>
       </section>
 
       <div className="mobile-item-caption">
-        <span className="mono-label">{String(active + 1).padStart(2, '0')} / 10</span>
+        <span className="mono-label">{pad(active + 1)} / {TOTAL}</span>
         <span>{ITEMS[active]?.type === 'project' ? 'DIGITAL OBJECT' : 'PHOTOGRAPHIC PLATE'}</span>
         <span>BEKASI, ID</span>
       </div>
 
       <nav className="mobile-dock" aria-label="Quick navigation">
-        <button className={category === 'works' ? 'active' : ''} onClick={() => { setCategory('works'); snapTo(0) }}>
-          <Layers2 size={16} /><span>Works <i>(5)</i></span>
+        <button className={category === 'works' ? 'active' : ''} onClick={() => { setCategory('works'); rotateToIndex(0) }}>
+          <Layers2 size={16} /><span>Works <i>({PROJECTS.length})</i></span>
         </button>
-        <button className={category === 'gallery' ? 'active' : ''} onClick={() => { setCategory('gallery'); snapTo(-5 * STEP) }}>
-          <Images size={16} /><span>Gallery <i>(5)</i></span>
+        <button className={category === 'gallery' ? 'active' : ''} onClick={() => { setCategory('gallery'); rotateToIndex(GALLERY_START) }}>
+          <Images size={16} /><span>Gallery <i>({GALLERY.length})</i></span>
         </button>
         <button onClick={() => onOpen({ type: 'about' })}>
           <UserRound size={16} /><span>About</span>
