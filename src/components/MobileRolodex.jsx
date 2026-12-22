@@ -11,7 +11,7 @@ const ITEMS = [
   ...GALLERY.map((item) => ({ ...item, type: 'photo' })),
 ]
 
-const STEP = 48
+const STEP = 360 / ITEMS.length
 const RADIUS = 540
 
 export default function MobileRolodex({ onOpen }) {
@@ -26,11 +26,15 @@ export default function MobileRolodex({ onOpen }) {
   const renderWheel = useCallback(() => {
     const cards = stageRef.current?.querySelectorAll('.mobile-card') || []
     cards.forEach((card, index) => {
-      const angle = index * STEP + wheel.current.value
-      card.style.transform = `translate(-50%, -50%) rotateX(${angle}deg) translateZ(${RADIUS}px) scale(0.65)`
-      const normalized = ((angle % 360) + 360) % 360
-      const distance = Math.min(normalized, 360 - normalized)
+      const rawAngle = index * STEP + wheel.current.value
+      const normalized = ((((rawAngle + 180) % 360) + 360) % 360) - 180
+      const distance = Math.abs(normalized)
+
+      const blur = normalized < -16 ? Math.min(3, Math.abs(normalized + 16) * 0.08) : 0
+
+      card.style.transform = `translate(-50%, -50%) rotateX(${normalized}deg) translateZ(${RADIUS}px) scale(0.65)`
       card.style.opacity = distance < 88 ? String(1 - distance / 140) : '0'
+      card.style.filter = blur > 0 ? `blur(${blur.toFixed(1)}px)` : 'none'
       card.style.pointerEvents = distance < 38 ? 'auto' : 'none'
       card.classList.toggle('is-front', distance < 12)
     })
@@ -55,6 +59,14 @@ export default function MobileRolodex({ onOpen }) {
       },
     })
   }, [renderWheel])
+
+  const goToIndex = useCallback((targetIndex) => {
+    const currentIndex = -wheel.current.value / STEP
+    let diff = (((targetIndex - currentIndex) % ITEMS.length) + ITEMS.length) % ITEMS.length
+    if (diff > ITEMS.length / 2) diff -= ITEMS.length
+    const targetValue = Math.round(currentIndex + diff) * -STEP
+    snapTo(targetValue)
+  }, [snapTo])
 
   useEffect(() => {
     const motion = wheel.current
@@ -97,7 +109,16 @@ export default function MobileRolodex({ onOpen }) {
 
   return (
     <main className="mobile-rolodex">
-      <header className="mobile-masthead">
+      <header
+        className="mobile-masthead"
+        style={{
+          position: 'relative',
+          zIndex: 20,
+          backgroundColor: 'rgba(244, 241, 234, 0.88)',
+          backdropFilter: 'blur(4px)',
+          WebkitBackdropFilter: 'blur(4px)',
+        }}
+      >
         <div className="mobile-masthead-top">
           <a className="wordmark" href="#top">F<span>.</span>A<span>.</span></a>
           <span className="mono-label">PERSONAL ARCHIVE / 25—26</span>
@@ -125,12 +146,60 @@ export default function MobileRolodex({ onOpen }) {
             >
               <span className="mono-label">{item.type === 'project' ? `CASE STUDY / ${item.number}` : `${item.plate} / FIELD NOTES`}</span>
               <div className="mobile-card-image"><img src={item.image} alt="" draggable="false" /></div>
-              <div className="mobile-card-copy">
-                <span className="eyebrow">{item.type === 'project' ? item.category : item.caption}</span>
-                <span className="font-editorial">{item.title}</span>
-                {item.type === 'project' && <span className="mobile-card-summary">{item.summary}</span>}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  width: '100%',
+                  marginTop: '4px',
+                }}
+              >
+                <div
+                  className="mobile-card-copy"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '4px',
+                    flex: 1,
+                    minWidth: 0,
+                    textAlign: 'left',
+                  }}
+                >
+                  <span
+                    className="eyebrow"
+                    style={{
+                      lineHeight: 1.35,
+                      whiteSpace: 'normal',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {item.type === 'project' ? item.category : item.caption}
+                  </span>
+                  <span className="font-editorial" style={{ lineHeight: 1.12 }}>
+                    {item.title}
+                  </span>
+                  {item.type === 'project' && (
+                    <span
+                      className="mobile-card-summary"
+                      style={{
+                        lineHeight: 1.4,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {item.summary}
+                    </span>
+                  )}
+                </div>
+                <span className="mobile-card-open" style={{ position: 'static', flexShrink: 0 }}>
+                  <ArrowUpRight size={17} />
+                </span>
               </div>
-              <span className="mobile-card-open"><ArrowUpRight size={17} /></span>
             </button>
           ))}
         </div>
@@ -144,7 +213,7 @@ export default function MobileRolodex({ onOpen }) {
                 key={item.id}
                 aria-label={`Go to item ${String(index + 1).padStart(2, '0')}`}
                 className={index === active ? 'active' : ''}
-                onClick={() => snapTo(-index * STEP)}
+                onClick={() => goToIndex(index)}
               />
             ))}
           </div>
@@ -159,10 +228,10 @@ export default function MobileRolodex({ onOpen }) {
       </div>
 
       <nav className="mobile-dock" aria-label="Quick navigation">
-        <button className={category === 'works' ? 'active' : ''} onClick={() => { setCategory('works'); snapTo(0) }}>
+        <button className={category === 'works' ? 'active' : ''} onClick={() => { setCategory('works'); goToIndex(0) }}>
           <Layers2 size={16} /><span>Works <i>(5)</i></span>
         </button>
-        <button className={category === 'gallery' ? 'active' : ''} onClick={() => { setCategory('gallery'); snapTo(-5 * STEP) }}>
+        <button className={category === 'gallery' ? 'active' : ''} onClick={() => { setCategory('gallery'); goToIndex(5) }}>
           <Images size={16} /><span>Gallery <i>(5)</i></span>
         </button>
         <button onClick={() => onOpen({ type: 'about' })}>
